@@ -1,17 +1,17 @@
-const version='sfmc-command-center-v3'
+const version='sfmc-command-center-v4'
 const scope=self.registration.scope
 const home=new URL('./',scope).href
-const app=new URL('app.js?v=real3',scope).href
+const app=new URL('app.js?v=ops4',scope).href
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(version)
- const res=await fetch(new Request(home+'?v=real3',{cache:'reload'}))
- if(!res.ok||!(await res.clone().text()).includes('app.js?v=real3'))throw Error('Actualización pendiente')
+ const res=await fetch(new Request(home+'?v=ops4',{cache:'reload'}))
+ if(!res.ok||!(await res.clone().text()).includes('app.js?v=ops4'))throw Error('Actualización pendiente')
  await cache.put(home,res)
  await cache.addAll([app,'manifest.webmanifest'])
  await self.skipWaiting()
 })())
 self.onactivate=e=>e.waitUntil((async()=>{
- for(const name of ['pulso-v1','sfmc-command-center-v2'])await caches.delete(name)
+ for(const name of ['sfmc-command-center-v3','pulso-v1','sfmc-command-center-v2'])await caches.delete(name)
  await self.clients.claim()
 })())
 self.onfetch=e=>{

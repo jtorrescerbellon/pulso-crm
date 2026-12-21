@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s), esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'), fmt=n=>n==null?'—':n.toLocaleString('es-CL'), pct=(x,y)=>y?+(x*100/y).toFixed(2):null
 const paths=['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 4q6 3 0 7 M18 15q4 0 4 6','M16 21v-2q0-4-5-4H6q-4 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 10h7 M19.5 6.5v7','M16 21v-2q0-4-5-4H6q-4 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 10h7','M12 2L3 6v6q1 7 9 10 8-3 9-10V6Z M8 12l3 3 5-6','M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M2 12h20 M12 2q-9 10 0 20 9-10 0-20','M2 5h20v14H2z M2 6l10 7L22 6','M4 21V3h12v18 M2 21h20V9h-6 M8 7h4 M8 11h4 M8 15h4','M4 20V9 M10 20V3 M16 20V7 M22 20V12','M12 3L2 21h20z M12 10v4 M12 17v.2','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M6 6l12 12','M9 5l7 7-7 7','M3 12a9 9 0 1 0 3-7L3 8 M3 3v5h5']
 const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>', colors=['#009784','#4777ec','#e18a26','#8860d6','#d84855'],box=(i,c)=>'<span class=ico style="--c:'+colors[c]+';--bg:'+colors[c]+'17">'+icon(i)+'</span>'
-const day=(d,i)=>new Date(Date.parse(d)+86400000*i).toISOString().slice(0,10),today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'}),short=d=>new Date(d+'T12:00').toLocaleDateString('es-CL',{day:'numeric',month:'short'}),tabs=['Resumen','Contactos','Envíos','Alertas','Bitácora'],names=['Contactos totales','Nuevos contactos','Depurados','Calidad de datos','Envíos','Aperturas','Clics','Bajas','Rebotes','Bloqueos','Cumplimiento 3/7','Entregados'],defs=['Contactos únicos al cierre. Cada contacto se asigna a un único segmento principal.','Altas registradas durante el período.','Contactos eliminados o depurados durante el período.','Contactos válidos según las reglas de origen / contactos al cierre.','Mensajes enviados, incluidos los rebotes.','Aperturas únicas por envío / entregados.','Clics únicos por envío / entregados.','Eventos de desuscripción.','Rebotes / enviados. Incluyen los bloqueos.','Rebotes clasificados como bloqueo.','Contactos con hasta 3 correos comerciales en los últimos 7 días / contactos evaluados al cierre. Se consolidan las unidades antes de contar.','Enviados menos rebotes.']
+const day=(d,i)=>new Date(Date.parse(d)+86400000*i).toISOString().slice(0,10),today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'}),short=d=>new Date(d+'T12:00').toLocaleDateString('es-CL',{day:'numeric',month:'short'}),tabs=['Resumen','Contactos','Envíos','Alertas','Bitácora','Journeys','Automatizaciones'],names=['Contactos totales','Nuevos contactos','Depurados','Calidad de datos','Envíos','Aperturas','Clics','Bajas','Rebotes','Bloqueos','Cumplimiento 3/7','Entregados'],defs=['Contactos únicos al cierre. Cada contacto se asigna a un único segmento principal.','Altas registradas durante el período.','Contactos eliminados o depurados durante el período.','Contactos válidos según las reglas de origen / contactos al cierre.','Mensajes enviados, incluidos los rebotes.','Aperturas únicas por envío / entregados.','Clics únicos por envío / entregados.','Eventos de desuscripción.','Rebotes / enviados. Incluyen los bloqueos.','Rebotes clasificados como bloqueo.','Contactos con hasta 3 correos comerciales en los últimos 7 días / contactos evaluados al cierre. Se consolidan las unidades antes de contar.','Enviados menos rebotes.']
 let data=[],live=false,tab=0,end=today,start=day(end,-13),cmp=true,filters=['','',''],cur,old,series,prev,alerts,rows,notes=JSON.parse(localStorage.pulsoNotes||'[]'),stamp=''
 const dims=['country','channel','bu'],options=(a,v)=>a.map(([k,n])=>'<option value="'+esc(k)+'" '+(v==k?'selected':'')+'>'+esc(n)+'</option>').join(''),field=(a,v,i,fn,l)=>'<div class=field>'+icon(i)+'<select aria-label="'+l+'" onchange="'+fn+'">'+options(a,v)+'</select></div>'
 function period(v){if(v=='x')return modal('Rango de fechas','<form onsubmit="event.preventDefault();if(this.a.value>this.b.value)return;start=this.a.value;end=this.b.value;closeBox();render()"><label>Desde<input name=a type=date required value="'+start+'"></label><label>Hasta<input name=b type=date required value="'+end+'"></label><button class=primary>Aplicar</button></form>');end=data.at(-1)?.date||today;start=day(end,1-v);render()}
@@ -36,7 +36,7 @@ if(!live){
   $('#status').textContent='Sin conexión'
   $('nav').innerHTML=''
   $('#filters').innerHTML=''
-  $('#body').innerHTML='<section class="panel login"><div class="row">'+box(3,0)+'<h2>Implementos Chile</h2></div><h1>Acceder al panel</h1><p>Ingresa la clave del panel para consultar los envíos de Marketing Cloud.</p>'+loginForm()+'<small>La sesión termina al recargar o cerrar la aplicación.</small></section>'
+  $('#body').innerHTML='<section class="panel login"><div class="row">'+box(3,0)+'<h2>Implementos Chile</h2></div><h1>Acceder al panel</h1><p>Ingresa la clave del panel para consultar envíos, journeys y automatizaciones.</p>'+loginForm()+'<small>La sesión termina al recargar o cerrar la aplicación.</small></section>'
   return
 }
 let n=1+(Date.parse(end)-Date.parse(start))/86400000
@@ -55,10 +55,11 @@ if(cur[15]>0)alerts.push([10,3,3,'Política de contacto 3/7',fmt(cur[15])+' cont
 if(cur[3]!=null&&cur[3]<97)alerts.push([3,9,2,'Calidad inferior al 97 %',value(3,cur[3])+' de registros válidos'])
 if(cur[0]==null||cur[4]==null||cur[9]==null||(!cur[16]&&filters[1]!='WhatsApp'))alerts.push([cur[0]==null?0:cur[4]==null?4:cur[9]==null?9:10,9,2,'Cobertura incompleta','Faltan indicadores para este filtro'])
 $('nav').innerHTML=tabs.map((v,i)=>'<button class="'+(tab==i?'on':'')+'" onclick="go('+i+')">'+v+'</button>').join('')
+if(tab>=5)return showMonitor()
 $('h1').textContent=['Resumen diario','Contactos','Envíos y resultados','Alertas prioritarias','Bitácora'][tab]
 $('#sub').textContent=tab==4?'Registros locales de este dispositivo':('Salesforce y Marketing Cloud  ·  '+short(start)+' – '+short(end)+' '+end.slice(0,4)+(live?' · '+stamp:''))
 $('#compare').innerHTML=icon(8)+(cmp?'Comparando períodos':'Comparar períodos');$('#compare').style.display=tab==4?'none':'';$('#compare').style.color=cmp?'#007e73':''
-$('#status').textContent='SFMC Chile · '+short(data.at(-1).date)
+$('#status').textContent='SFMC Chile · '+short(data.at(-1)?.date||today)
 let periods=[[1,'Último día'],[7,'Últimos 7 días'],[14,'Últimos 14 días'],[30,'Últimos 30 días'],['x','Personalizar…']],v=end==data.at(-1)?.date&&[1,7,14,30].includes(n)?n:'custom';if(v=='custom')periods.unshift([v,short(start)+' – '+short(end)])
 $('#filters').innerHTML=tab==4?'':field(periods,v,4,'period(this.value)','Fecha')+dims.map((d,i)=>field([['',['Todos los países','Todos los canales','Todas las unidades'][i]],...[...new Set(data.map(r=>r[d]))].map(v=>[v,v])],filters[i],5+i,'filters['+i+']=this.value;render()',['País','Canal','Unidad de negocio'][i])).join('')+'<button class="link right" onclick="filters.fill(\'\');period(14)">'+icon(12)+' Limpiar filtros</button>'
 let al='<section class=panel><div class=row><h2>Alertas prioritarias</h2><span class=count>'+alerts.length+'</span>'+(tab==3?'':'<button class="link right" onclick="go(3)">Ver todas</button>')+'</div>'+((tab==3?alerts:alerts.slice(0,3)).map(([k,i,c,h,t])=>'<button class="alert row" onclick="detail('+k+')">'+box(i,c)+'<span>'+h+'<small>'+t+'</small></span><span class=right>'+icon(11)+'</span></button>').join('')||'<p class=empty>Sin alertas detectadas.</p>')+'</section>'
@@ -69,7 +70,7 @@ let metrics='<section class=panel><h2>Control de indicadores</h2>'+table(['Indic
 $('#body').innerHTML=tab==4?(notes.map((o,i)=>o.live!=live?'':'<section class="panel note"><div class=row><b>'+esc(o.topic)+'</b><small>'+esc(o.done?'Completada':o.kind)+'</small>'+(o.kind=='Observación'?'':'<button class="link right" onclick="notes['+i+'].done=!notes['+i+'].done;persist()">'+(o.done?'Reabrir':'Completar')+'</button>')+'</div><p>'+esc(o.msg)+'</p><small>'+esc(o.scope)+' · Seguimiento '+esc(o.due||'sin fecha')+'</small></section>').join('')||'<div class=panel>Aún no hay registros. Usa «Registrar acción» para agregar una tarea u observación.</div>'):tab==3?al+metrics:cards(tab==2?[4,5,6,7]:[0,1,2,3])+'<div class="grid split">'+chart+al+'</div>'+(tab==1?'':sends)+metrics
 graph(idx)}
 function loginForm(){
-return '<form onsubmit="sync(event)" method="post"><input name=url type=hidden value="'+esc(panelEndpoint)+'"><label>Clave del panel<input name=key type=password required autocomplete="current-password" placeholder="PANEL_KEY"></label><button class=primary>Consultar envíos</button><p role=status aria-live=polite></p></form>'
+return '<form onsubmit="sync(event)" method="post"><input name=url type=hidden value="'+esc(panelEndpoint)+'"><label>Clave del panel<input name=key type=password required autocomplete="current-password" placeholder="PANEL_KEY"></label><button class=primary>Abrir panel</button><p role=status aria-live=polite></p></form>'
 }
 function connect(){
  if(!live){$('#body input[name=key]').focus();return}
@@ -92,6 +93,7 @@ const errorsSF={
 async function sync(e){
  e.preventDefault()
  const f=e.target,msg=f.querySelector('p'),button=f.querySelector('button')
+ const loginKey=f.key.value
  const fail=t=>{msg.textContent=t}
  if(f.url.value.trim()!==panelEndpoint)return fail('Usa la dirección del Worker configurado para este panel.')
  if(/[^\x21-\x7e]/.test(f.key.value))return fail('La clave contiene espacios o caracteres incompatibles. Revisa PANEL_KEY y usa una clave sin espacios, tildes ni emojis.')
@@ -107,15 +109,69 @@ async function sync(e){
      return fail('HTTP '+r.status+' · '+reason)
    }
    if(!Array.isArray(a?.rows))return fail('La API respondió sin la lista de envíos. Verifica la versión del Worker.')
-   if(!a.rows.length)return fail('Conexión correcta. Salesforce no devolvió envíos para el período consultado.')
    if(!a.rows.every(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&dims.every(d=>typeof x[d]=='string')))return fail('El resumen no contiene fechas o dimensiones válidas.')
    phase='render'
    data=a.rows.sort((a,b)=>a.date.localeCompare(b.date))
    stamp=new Date(a.updated).toLocaleString('es-CL')
-   f.reset();live=true;filters.fill('');tab=2;period(14);$('dialog').close()
+   setMonitorKey(loginKey);f.reset();live=true;filters.fill('');tab=2;period(14);$('dialog').close()
  }catch(err){
    fail(err.name==='TimeoutError'?'La consulta superó los 30 segundos. Vuelve a intentar.':phase==='request'?'El navegador no recibió respuesta. Revisa la red y que PANEL_ORIGIN coincida con '+location.origin+' sin barra final.':'No se pudo mostrar el resultado de la API. Revisa el formato de los datos.')
  }finally{button.disabled=false}
+}
+
+const automationStates={'-1':'Fallida',0:'Error de creación',1:'En creación',2:'Lista',3:'En ejecución',4:'Pausada',5:'Detenida',6:'Programada',7:'En espera',8:'Disparador inactivo'}
+const journeyStates={Published:'Publicada',Draft:'Borrador',Paused:'Pausada',Stopped:'Detenida',Unpublished:'Sin publicar',ScheduledToPublish:'Publicación programada',Running:'En ejecución',Finishing:'Finalizando',Deleted:'Eliminada',Sent:'Enviada'}
+let monitorCache={},monitorAuth
+function setMonitorKey(key){
+  monitorCache={}
+  monitorAuth=path=>fetch(new URL(path,panelEndpoint),{headers:{Authorization:'Bearer '+key},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000)})
+}
+async function loadMonitor(id){
+  const slot=monitorCache[id]={loading:true}
+  showMonitor()
+  try{
+    const r=await monitorAuth(id===5?'/journeys':'/automations')
+    const d=await r.json().catch(()=>null)
+    if(!r.ok||!Array.isArray(d?.items)){
+      slot.error=r.status===403||d?.status==='oauth'?'Revisa el permiso de lectura '+(id===5?'journeys_read':'automations_read')+' en el paquete de SFMC.':r.status===401?'Vuelve a ingresar la clave del panel.':'No se pudo consultar Salesforce. HTTP '+r.status
+    }else{
+      const labels=id===5?journeyStates:automationStates
+      slot.items=d.items.map(x=>({...x,label:Object.hasOwn(labels,x.status)?labels[x.status]:String(x.status)}))
+        .sort((a,b)=>a.name.localeCompare(b.name,'es')||(b.version||0)-(a.version||0))
+      slot.partial=!d.complete
+      slot.time=new Date(d.updated).toLocaleString('es-CL',{timeZone:'America/Santiago'})
+    }
+  }catch{slot.error='No se pudo recibir la lista. Revisa la conexión y vuelve a intentar.'}
+  slot.loading=false
+  if(tab===id&&monitorCache[id]===slot)showMonitor()
+}
+function showMonitor(){
+  const j=tab===5,s=monitorCache[tab]
+  if(!s)return loadMonitor(tab)
+  $('h1').textContent=tabs[tab]
+  $('#compare').style.display='none'
+  $('#status').textContent='SFMC Chile'
+  $('#sub').textContent=(j?'Journey Builder · Una fila por versión':'Automation Studio · Estado actual')+(s.time?' · '+s.time+' (Chile)':'')
+  $('#filters').innerHTML='<button class="right" onclick="loadMonitor(tab)" '+(s.loading?'disabled':'')+'>'+icon(12)+' Actualizar</button>'
+  if(s.loading||s.error){
+    $('#body').innerHTML='<section class=panel role=status>'+esc(s.error||'Consultando Salesforce…')+'</section>'
+    return
+  }
+  const a=s.items,groups=j?[['Versiones',''],['Publicadas','Publicada'],['Pausadas','Pausada'],['Borradores','Borrador']]:[['Total',''],['Programadas','Programada'],['En ejecución','En ejecución'],['Con errores','!']]
+  const match=(x,k)=>!k||(k==='!'?['-1','0'].includes(String(x.status)):x.label===k)
+  const keys=[...new Set(a.map(x=>x.label))].sort()
+  $('#filters').insertAdjacentHTML('afterbegin','<input id=searchOps type=search placeholder="Buscar por nombre" aria-label="Buscar por nombre">'+field([['','Todos los estados'],...(j?[]:[['!','Con errores']]),...[...new Set([...keys,...groups.map(g=>g[1]).filter(k=>k&&k!=='!')])].map(k=>[k,k])],s.filter||'',8,'filterOps(this.value)','Estado'))
+  $('#body').innerHTML=(s.partial?'<p class="panel bad">Listado parcial. Los totales consideran solo los registros recibidos.</p>':'')+
+    '<div class=grid>'+groups.map(([label,k],i)=>'<button class=card onclick="filterOps('+i+')"><span class=row>'+box([8,4,12,9][i],i)+label+'</span><strong>'+fmt(a.filter(x=>match(x,k)).length)+'</strong></button>').join('')+'</div><section class=panel><div id=opsList></div><p class=muted>Consulta de solo lectura · Caché de hasta 5 minutos. Las fechas sin zona horaria se muestran tal como las entrega SFMC.</p></section>'
+  const input=$('#searchOps')
+  input.value=s.query||''
+  input.oninput=()=>{s.query=input.value;draw()}
+  function draw(){
+    const list=a.filter(x=>match(x,s.filter)&&x.name.toLowerCase().includes(input.value.trim().toLowerCase()))
+    $('#opsList').innerHTML='<h2>'+fmt(list.length)+' de '+fmt(a.length)+' registros</h2>'+(list.length?table(['Nombre',...(j?['Versión']:[]),'Estado','Modificación'],list.map(x=>[esc(x.name),...(j?[esc(x.version??'—')]:[]),'<span class="delta '+(match(x,'!')?'bad':/Publicada|Programada|En ejecución/.test(x.label)?'':'neutral')+'">'+esc(x.label)+'</span>',esc(x.modified?.replace('T',' ')||'—')])):'<p class=empty>'+(a.length?'Sin coincidencias.':'Salesforce devolvió la lista vacía.')+'</p>')
+  }
+  window.filterOps=k=>{s.filter=typeof k==='number'?groups[k][1]:k;showMonitor()}
+  draw()
 }
 render();onresize=()=>graph(tab==2?4:0)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
