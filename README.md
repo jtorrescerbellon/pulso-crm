@@ -1,4 +1,4 @@
-# Pulso CRM
+# SFMC Command Center
 
 [PWA de demostración](https://jtorrescerbellon.github.io/pulso-crm/). En Chrome usa Instalar aplicación y en Safari para iPhone usa Compartir → Agregar a inicio. El modo sin conexión conserva la interfaz de ejemplo tras la primera carga. Los datos ficticios se generan localmente y se reemplazan al conectar. La bitácora es local, separada por modo, sin sincronización entre equipos. Usa un perfil de navegador privado de trabajo y evita incluir datos sensibles.
 
