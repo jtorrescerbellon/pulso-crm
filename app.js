@@ -69,7 +69,48 @@ let sends='<section class=panel><div class=row><h2>Envíos recientes</h2>'+(tab=
 let metrics='<section class=panel><h2>Control de indicadores</h2>'+table(['Indicador','Actual',...(cmp?['Anterior','Variación']:[])],names.map((h,i)=>['<button class=link onclick="detail('+i+')">'+h+'</button>',value(i,cur[i]),...(cmp?[value(i,old[i]),diff(i,cur[i],old[i])]:[])]))+'</section>'
 $('#body').innerHTML=tab==4?(notes.map((o,i)=>o.live!=live?'':'<section class="panel note"><div class=row><b>'+esc(o.topic)+'</b><small>'+esc(o.done?'Completada':o.kind)+'</small>'+(o.kind=='Observación'?'':'<button class="link right" onclick="notes['+i+'].done=!notes['+i+'].done;persist()">'+(o.done?'Reabrir':'Completar')+'</button>')+'</div><p>'+esc(o.msg)+'</p><small>'+esc(o.scope)+' · Seguimiento '+esc(o.due||'sin fecha')+'</small></section>').join('')||'<div class=panel>Aún no hay registros. Usa «Registrar acción» para agregar una tarea u observación.</div>'):tab==3?al+metrics:cards(tab==2?[4,5,6,7]:[0,1,2,3])+'<div class="grid split">'+chart+al+'</div>'+(tab==1?'':sends)+metrics
 graph(idx)}
-function connect(){modal('Conexión API','<p>'+(live?'Resumen recibido · '+esc(stamp):'Los datos actuales son simulados.')+'</p><p>Usa la dirección HTTPS de tu servidor privado y la clave de acceso del panel. Nunca ingreses credenciales de Salesforce aquí.</p><form onsubmit="sync(event)"><label>URL de la API<input name=url type=url required pattern="https://.+" placeholder="https://api.empresa.cl/resumen" value="'+esc(localStorage.pulsoUrl||'')+'"></label><label>Clave del panel<input name=key type=password required autocomplete=off></label><button class=primary>Consultar API</button><p role=status></p></form><small>La clave y los resultados se mantienen solo en memoria. Al recargar se abre la demostración.</small>'+(live?'<button onclick="location.reload()">Salir</button>':''))}
-async function sync(e){e.preventDefault();let f=e.target,msg=f.querySelector('p');msg.textContent='Consultando…';try{let r=await fetch(f.url.value,{headers:{Authorization:'Bearer '+f.key.value},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error();let a=await r.json();if(!a.rows?.length||!a.rows.every(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)&&dims.every(d=>typeof x[d]=='string')))throw Error();localStorage.pulsoUrl=f.url.value;data=a.rows.sort((a,b)=>a.date.localeCompare(b.date));stamp=new Date(a.updated).toLocaleString('es-CL');live=true;filters.fill('');tab=0;f.reset();$('dialog').close();period(14)}catch{msg.textContent='No se pudo cargar el resumen. Revisa la URL, la clave, los permisos y el origen permitido.'}}
+function connect(){modal('Conexión API','<p>'+(live?'Resumen recibido · '+esc(stamp):'Los datos actuales son simulados.')+'</p><p>Usa la dirección HTTPS de tu servidor privado y la clave de acceso del panel. Nunca ingreses credenciales de Salesforce aquí.</p><form onsubmit="sync(event)"><label>URL de la API<input name=url readonly type=url required pattern="https://.+" placeholder="https://api.empresa.cl/resumen" value="'+esc(panelEndpoint)+'"></label><label>Clave del panel<input name=key type=password required autocomplete=off></label><button class=primary>Consultar API</button><p role=status></p></form><small>La clave y los resultados se mantienen solo en memoria. Al recargar se abre la demostración.</small>'+(live?'<button onclick="location.reload()">Salir</button>':''))}
+const panelEndpoint='https://sfmc-command-center-api.j-torrescerbellon.workers.dev/resumen'
+const errorsSF={
+  unauthorized:'La clave del panel no coincide con PANEL_KEY. Usa la clave del panel, no el secreto de Salesforce.',
+  origin:'El origen de esta página no está habilitado en el Worker.',
+  panel_config:'PANEL_KEY falta o tiene menos de 32 caracteres en Production. Configura una clave aleatoria de 40 caracteres.',
+  sfmc_config:'El Worker no tiene todas las variables de SFMC válidas en Production.',
+  oauth:'Falló la autenticación OAuth de Salesforce. Verifica las credenciales, los permisos y el acceso al MID de Chile.',
+  soap:'Falló la consulta SOAP de envíos después de autenticar. Revisa los campos y permisos de lectura.',
+  format:'Salesforce devolvió un envío sin fecha o identificador reconocible.',
+  volume:'La consulta excedió el límite de páginas del Worker. Reduce el rango de días en el servidor.',
+  upstream:'El Worker no pudo completar la comunicación con Salesforce o procesar su respuesta.',
+  retry:'Hubo un cambio de configuración. Vuelve a consultar.',
+  not_found:'La ruta de la API debe terminar en /resumen.'
+}
+async function sync(e){
+ e.preventDefault()
+ const f=e.target,msg=f.querySelector('p'),button=f.querySelector('button')
+ const fail=t=>{msg.textContent=t}
+ if(f.url.value.trim()!==panelEndpoint)return fail('Usa la dirección del Worker configurado para este panel.')
+ if(/[^\x21-\x7e]/.test(f.key.value))return fail('La clave contiene espacios o caracteres incompatibles. Revisa PANEL_KEY y usa una clave sin espacios, tildes ni emojis.')
+ button.disabled=true
+ fail('Consultando…')
+ let phase='request'
+ try{
+   const r=await fetch(panelEndpoint,{headers:{Authorization:'Bearer '+f.key.value},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000)})
+   phase='response'
+   const a=await r.json().catch(()=>null)
+   if(!r.ok){
+     const reason=Object.hasOwn(errorsSF,a?.status)?errorsSF[a.status]:'El servidor rechazó la solicitud. Revisa el estado del Worker.'
+     return fail('HTTP '+r.status+' · '+reason)
+   }
+   if(!Array.isArray(a?.rows))return fail('La API respondió sin la lista de envíos. Verifica la versión del Worker.')
+   if(!a.rows.length)return fail('Conexión correcta. Salesforce no devolvió envíos para el período consultado. Sigues viendo la vista anterior.')
+   if(!a.rows.every(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&dims.every(d=>typeof x[d]=='string')))return fail('El resumen no contiene fechas o dimensiones válidas.')
+   phase='render'
+   data=a.rows.sort((a,b)=>a.date.localeCompare(b.date))
+   stamp=new Date(a.updated).toLocaleString('es-CL')
+   live=true;filters.fill('');tab=2;period(14);f.reset();$('dialog').close()
+ }catch(err){
+   fail(err.name==='TimeoutError'?'La consulta superó los 30 segundos. Vuelve a intentar.':phase==='request'?'El navegador no recibió respuesta. Revisa la red y que PANEL_ORIGIN coincida con '+location.origin+' sin barra final.':'No se pudo mostrar el resultado de la API. Revisa el formato de los datos.')
+ }finally{button.disabled=false}
+}
 render();onresize=()=>graph(tab==2?4:0)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
