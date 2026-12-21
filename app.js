@@ -3,15 +3,6 @@ const paths=['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 
 const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>', colors=['#009784','#4777ec','#e18a26','#8860d6','#d84855'],box=(i,c)=>'<span class=ico style="--c:'+colors[c]+';--bg:'+colors[c]+'17">'+icon(i)+'</span>'
 const day=(d,i)=>new Date(Date.parse(d)+86400000*i).toISOString().slice(0,10),today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'}),short=d=>new Date(d+'T12:00').toLocaleDateString('es-CL',{day:'numeric',month:'short'}),tabs=['Resumen','Contactos','Envíos','Alertas','Bitácora'],names=['Contactos totales','Nuevos contactos','Depurados','Calidad de datos','Envíos','Aperturas','Clics','Bajas','Rebotes','Bloqueos','Cumplimiento 3/7','Entregados'],defs=['Contactos únicos al cierre. Cada contacto se asigna a un único segmento principal.','Altas registradas durante el período.','Contactos eliminados o depurados durante el período.','Contactos válidos según las reglas de origen / contactos al cierre.','Mensajes enviados, incluidos los rebotes.','Aperturas únicas por envío / entregados.','Clics únicos por envío / entregados.','Eventos de desuscripción.','Rebotes / enviados. Incluyen los bloqueos.','Rebotes clasificados como bloqueo.','Contactos con hasta 3 correos comerciales en los últimos 7 días / contactos evaluados al cierre. Se consolidan las unidades antes de contar.','Enviados menos rebotes.']
 let data=[],live=false,tab=0,end=today,start=day(end,-13),cmp=true,filters=['','',''],cur,old,series,prev,alerts,rows,notes=JSON.parse(localStorage.pulsoNotes||'[]'),stamp=''
-function demo(){
-let total=[112000,16000,9400,6000]
-for(let t=0;t<100;t++)for(let i=0;i<4;i++){
-let date=day(today,t-99),country=['Chile','Chile','Perú','España'][i],bu=['Marketing CL','Ecommerce CL','Marketing PE','Marketing ES'][i],channel=i==1?'WhatsApp':'Email',f=[1,.32,.15,.09][i],added=Math.round((192+72*Math.sin(t*1.39)+42*Math.cos(t*.65))*f),removed=Math.round((106+68*Math.cos(t*1.52)+30*Math.sin(t*.7))*f),contacts=total[i]+=added-removed,checked=i==1?0:Math.round(11000*f),sent=Math.round((16300+7400*Math.cos(t*1.2))*f),bounce=Math.round(sent*(.013+.006*Math.sin(t)+(!i&&t>96?.024:0))),del=sent-bounce
-let base={date,country,bu,channel}
-data.push({...base,job:'',contacts,added,removed,valid:Math.round(contacts*(.982+.004*Math.cos(t))),checked,over:Math.round(checked*(.002+.001*Math.cos(t)))})
-data.push({...base,job:String(178632+t*4+i),name:i==1?'Seguimiento de compra':['Ofertas de la semana','Comunidad del Transporte','Especial de lubricantes','Novedades de temporada','Selección de repuestos'][(t+i)%5]+' · '+country,sent,bounce,blocked:Math.round(bounce*.24),opens:Math.round(del*(.24+.045*Math.sin(t))),clicks:Math.round(del*(.032+.01*Math.sin(t))),unsub:Math.round(sent*.001)})
-}}
-demo()
 const dims=['country','channel','bu'],options=(a,v)=>a.map(([k,n])=>'<option value="'+esc(k)+'" '+(v==k?'selected':'')+'>'+esc(n)+'</option>').join(''),field=(a,v,i,fn,l)=>'<div class=field>'+icon(i)+'<select aria-label="'+l+'" onchange="'+fn+'">'+options(a,v)+'</select></div>'
 function period(v){if(v=='x')return modal('Rango de fechas','<form onsubmit="event.preventDefault();if(this.a.value>this.b.value)return;start=this.a.value;end=this.b.value;closeBox();render()"><label>Desde<input name=a type=date required value="'+start+'"></label><label>Hasta<input name=b type=date required value="'+end+'"></label><button class=primary>Aplicar</button></form>');end=data.at(-1)?.date||today;start=day(end,1-v);render()}
 function calc(a,d){
@@ -40,6 +31,14 @@ let jobs=[]
 function job(i){let r=jobs[i];modal(r.name,'<p>'+esc([r.date,r.country,r.channel,r.bu,'ID '+r.job].join(' · '))+'</p>'+table(['Métrica','Cantidad','Tasa'],[4,11,5,6,7,8,9].map(k=>{let a=calc([r],r.date),j=({5:12,6:13,8:14})[k];return [names[k],fmt(a[j||k]),j?value(k,a[k]):'—']})))}
 function go(n){tab=n;render()}
 function render(){
+document.body.classList.toggle('locked',!live)
+if(!live){
+  $('#status').textContent='Sin conexión'
+  $('nav').innerHTML=''
+  $('#filters').innerHTML=''
+  $('#body').innerHTML='<section class="panel login"><div class="row">'+box(3,0)+'<h2>Implementos Chile</h2></div><h1>Acceder al panel</h1><p>Ingresa la clave del panel para consultar los envíos de Marketing Cloud.</p>'+loginForm()+'<small>La sesión termina al recargar o cerrar la aplicación.</small></section>'
+  return
+}
 let n=1+(Date.parse(end)-Date.parse(start))/86400000
 if(n<1||n>366||!n){alert('Selecciona entre 1 y 366 días.');start=day(end,-13);n=14}
 rows=data.filter(r=>dims.every((d,i)=>!filters[i]||filters[i]==r[d]))
@@ -59,7 +58,7 @@ $('nav').innerHTML=tabs.map((v,i)=>'<button class="'+(tab==i?'on':'')+'" onclick
 $('h1').textContent=['Resumen diario','Contactos','Envíos y resultados','Alertas prioritarias','Bitácora'][tab]
 $('#sub').textContent=tab==4?'Registros locales de este dispositivo':('Salesforce y Marketing Cloud  ·  '+short(start)+' – '+short(end)+' '+end.slice(0,4)+(live?' · '+stamp:''))
 $('#compare').innerHTML=icon(8)+(cmp?'Comparando períodos':'Comparar períodos');$('#compare').style.display=tab==4?'none':'';$('#compare').style.color=cmp?'#007e73':''
-$('#status').textContent=live?'API · '+data.at(-1).date:'Datos de ejemplo'
+$('#status').textContent='SFMC Chile · '+short(data.at(-1).date)
 let periods=[[1,'Último día'],[7,'Últimos 7 días'],[14,'Últimos 14 días'],[30,'Últimos 30 días'],['x','Personalizar…']],v=end==data.at(-1)?.date&&[1,7,14,30].includes(n)?n:'custom';if(v=='custom')periods.unshift([v,short(start)+' – '+short(end)])
 $('#filters').innerHTML=tab==4?'':field(periods,v,4,'period(this.value)','Fecha')+dims.map((d,i)=>field([['',['Todos los países','Todos los canales','Todas las unidades'][i]],...[...new Set(data.map(r=>r[d]))].map(v=>[v,v])],filters[i],5+i,'filters['+i+']=this.value;render()',['País','Canal','Unidad de negocio'][i])).join('')+'<button class="link right" onclick="filters.fill(\'\');period(14)">'+icon(12)+' Limpiar filtros</button>'
 let al='<section class=panel><div class=row><h2>Alertas prioritarias</h2><span class=count>'+alerts.length+'</span>'+(tab==3?'':'<button class="link right" onclick="go(3)">Ver todas</button>')+'</div>'+((tab==3?alerts:alerts.slice(0,3)).map(([k,i,c,h,t])=>'<button class="alert row" onclick="detail('+k+')">'+box(i,c)+'<span>'+h+'<small>'+t+'</small></span><span class=right>'+icon(11)+'</span></button>').join('')||'<p class=empty>Sin alertas detectadas.</p>')+'</section>'
@@ -69,7 +68,13 @@ let sends='<section class=panel><div class=row><h2>Envíos recientes</h2>'+(tab=
 let metrics='<section class=panel><h2>Control de indicadores</h2>'+table(['Indicador','Actual',...(cmp?['Anterior','Variación']:[])],names.map((h,i)=>['<button class=link onclick="detail('+i+')">'+h+'</button>',value(i,cur[i]),...(cmp?[value(i,old[i]),diff(i,cur[i],old[i])]:[])]))+'</section>'
 $('#body').innerHTML=tab==4?(notes.map((o,i)=>o.live!=live?'':'<section class="panel note"><div class=row><b>'+esc(o.topic)+'</b><small>'+esc(o.done?'Completada':o.kind)+'</small>'+(o.kind=='Observación'?'':'<button class="link right" onclick="notes['+i+'].done=!notes['+i+'].done;persist()">'+(o.done?'Reabrir':'Completar')+'</button>')+'</div><p>'+esc(o.msg)+'</p><small>'+esc(o.scope)+' · Seguimiento '+esc(o.due||'sin fecha')+'</small></section>').join('')||'<div class=panel>Aún no hay registros. Usa «Registrar acción» para agregar una tarea u observación.</div>'):tab==3?al+metrics:cards(tab==2?[4,5,6,7]:[0,1,2,3])+'<div class="grid split">'+chart+al+'</div>'+(tab==1?'':sends)+metrics
 graph(idx)}
-function connect(){modal('Conexión API','<p>'+(live?'Resumen recibido · '+esc(stamp):'Los datos actuales son simulados.')+'</p><p>Usa la dirección HTTPS de tu servidor privado y la clave de acceso del panel. Nunca ingreses credenciales de Salesforce aquí.</p><form onsubmit="sync(event)"><label>URL de la API<input name=url readonly type=url required pattern="https://.+" placeholder="https://api.empresa.cl/resumen" value="'+esc(panelEndpoint)+'"></label><label>Clave del panel<input name=key type=password required autocomplete=off></label><button class=primary>Consultar API</button><p role=status></p></form><small>La clave y los resultados se mantienen solo en memoria. Al recargar se abre la demostración.</small>'+(live?'<button onclick="location.reload()">Salir</button>':''))}
+function loginForm(){
+return '<form onsubmit="sync(event)" method="post"><input name=url type=hidden value="'+esc(panelEndpoint)+'"><label>Clave del panel<input name=key type=password required autocomplete="current-password" placeholder="PANEL_KEY"></label><button class=primary>Consultar envíos</button><p role=status aria-live=polite></p></form>'
+}
+function connect(){
+ if(!live){$('#body input[name=key]').focus();return}
+ modal('Conexión con Salesforce','<p>Implementos Chile · Email</p><p>Última actualización · '+esc(stamp)+'</p>'+loginForm()+'<button onclick="location.reload()">Cerrar sesión</button>')
+}
 const panelEndpoint='https://sfmc-command-center-api.j-torrescerbellon.workers.dev/resumen'
 const errorsSF={
   unauthorized:'La clave del panel no coincide con PANEL_KEY. Usa la clave del panel, no el secreto de Salesforce.',
@@ -102,15 +107,15 @@ async function sync(e){
      return fail('HTTP '+r.status+' · '+reason)
    }
    if(!Array.isArray(a?.rows))return fail('La API respondió sin la lista de envíos. Verifica la versión del Worker.')
-   if(!a.rows.length)return fail('Conexión correcta. Salesforce no devolvió envíos para el período consultado. Sigues viendo la vista anterior.')
+   if(!a.rows.length)return fail('Conexión correcta. Salesforce no devolvió envíos para el período consultado.')
    if(!a.rows.every(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&dims.every(d=>typeof x[d]=='string')))return fail('El resumen no contiene fechas o dimensiones válidas.')
    phase='render'
    data=a.rows.sort((a,b)=>a.date.localeCompare(b.date))
    stamp=new Date(a.updated).toLocaleString('es-CL')
-   live=true;filters.fill('');tab=2;period(14);f.reset();$('dialog').close()
+   f.reset();live=true;filters.fill('');tab=2;period(14);$('dialog').close()
  }catch(err){
    fail(err.name==='TimeoutError'?'La consulta superó los 30 segundos. Vuelve a intentar.':phase==='request'?'El navegador no recibió respuesta. Revisa la red y que PANEL_ORIGIN coincida con '+location.origin+' sin barra final.':'No se pudo mostrar el resultado de la API. Revisa el formato de los datos.')
  }finally{button.disabled=false}
 }
 render();onresize=()=>graph(tab==2?4:0)
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})

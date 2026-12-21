@@ -1,8 +1,8 @@
 # SFMC Command Center
 
-[PWA de demostración](https://jtorrescerbellon.github.io/pulso-crm/). En Chrome usa Instalar aplicación y en Safari para iPhone usa Compartir → Agregar a inicio. El modo sin conexión conserva la interfaz de ejemplo tras la primera carga. Los datos ficticios se generan localmente y se reemplazan al conectar. La bitácora es local, separada por modo, sin sincronización entre equipos. Usa un perfil de navegador privado de trabajo y evita incluir datos sensibles.
+[SFMC Command Center](https://jtorrescerbellon.github.io/pulso-crm/?v=real3). La aplicación abre con la clave del panel. Solo muestra resultados después de una consulta válida al Worker de Chile. La sesión y las métricas se descartan al recargar. La bitácora se guarda en el navegador del dispositivo.
 
-## Servidor de lectura
+## Servidor de lectura alternativo en Python
 
 GitHub Pages solo publica archivos estáticos. El archivo api/server.py es código fuente público. No agregar claves, archivos .env ni resultados al repositorio. Alojar ese archivo en un servidor autorizado con HTTPS y límites de solicitudes. Para un uso individual, ejecutar desde api con Python 3.11+ y base de zonas horarias instalada.
 
@@ -22,7 +22,7 @@ Exponer solo GET y OPTIONS de /resumen mediante el proxy HTTPS. Mantener una ins
 | SFMC_DE_KEY | Opcional. External Key de la DE consolidada. Reemplaza la lectura Send |
 | CACHE_SECONDS | 1800 por defecto. Se renueva a pedido, sin tareas programadas |
 
-En el panel, pulsar Datos de ejemplo e ingresar la URL HTTPS completa terminada en /resumen y la clave independiente del panel. Nunca ingresar el secreto de Salesforce. La URL se recuerda. Al recargar se descartan los resultados y se solicita nuevamente acceso. Para varios operadores sustituir la clave individual por inicio de sesión corporativo. El origen por sí solo no autentica.
+La versión publicada usa el Worker de Chile. Para una instalación independiente, cambia panelEndpoint en app.js y autoriza el origen en el servidor. Nunca ingreses secretos de Salesforce en el navegador.
 
 ## Modos de consulta
 
