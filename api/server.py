@@ -1,4 +1,4 @@
-"""Servicio WSGI de lectura para Pulso CRM. Ejecutar detrás de HTTPS."""
+"""Servicio WSGI de lectura para SFMC Command Center. Ejecutar detrás de HTTPS."""
 import os, json, time, threading, secrets, re
 from datetime import datetime, timedelta, timezone, date
 from urllib.request import urlopen, Request
